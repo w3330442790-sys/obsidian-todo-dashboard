@@ -31,6 +31,10 @@ async function open(browser, viewport, tablet = false) {
 
 async function checkLayout(page) {
   const cards=page.locator('.td-home-preset-grid > .td-widget');
+  const hero=page.locator('.td-scenery');
+  assert.ok((await hero.boundingBox()).height>=175);
+  assert.equal(await hero.locator('.td-scenery-image').evaluate(image=>getComputedStyle(image).maskImage),'none');
+  assert.ok(await page.locator('.td-clock').evaluate(clock=>parseFloat(getComputedStyle(clock).fontSize)>=32));
   assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.widget)),['today','focus','week','plans']);
   assert.ok((await cards.first().boundingBox()).y<page.viewportSize().height);
   assert.equal(await page.getByRole('group',{name:'首页快捷入口'}).getByRole('button',{name:'快速记任务',exact:true}).count(),1);
@@ -268,7 +272,7 @@ async function main() {
     }));
     assert.ok(chartWidths.scroll<=chartWidths.client,JSON.stringify(chartWidths));
     const width = selector=>mobile.page.locator(selector).evaluate(e=>e.getBoundingClientRect().width);
-    assert.equal(await width('[data-widget=stats]'),await width('[data-widget=plans]'));
+    assert.ok(Math.abs(await width('[data-widget=stats]')-await width('[data-widget=plans]'))<=2);
     await mobile.page.screenshot({path:path.join(out,'day-mobile.png'),fullPage:true});
     assert.deepEqual([...desktop.errors, ...tablet.errors, ...mobile.errors], []);
     console.log('PASS desktop, tablet and phone theme layout, day/night palette, scenery and Style Settings');

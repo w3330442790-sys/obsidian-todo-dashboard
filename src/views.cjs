@@ -207,6 +207,10 @@ function home(view,parent){
    image.addEventListener('error',()=>{image.hidden=true;banner.classList.add('is-missing');});
   }
   const caption=el(banner,'div','td-scenery-caption');el(caption,'span','td-scenery-date',new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'long'}).format(new Date()));el(caption,'strong','',themeHome?'从容 · Todo 工作台':photo?.label||(chosen?'今天，也留一点时间看风景。':'把喜欢的风景，留在这里。'));
+  if(themeHome){
+   const completed=tasks.filter(task=>task.status==='done').length;
+   el(caption,'span','td-scenery-status',tasks.length?'今日已完成 '+completed+' / '+tasks.length+' 项':'今日暂无待办');
+  }
   const credit=photo||(file?.path.startsWith(folder+'/')&&p.galleryCredits?.get(file.path.slice(folder.length+1)));
   if(credit)button(banner,art?'AI 插画':`${credit.attribution||credit.author} · ${credit.license}`,()=>photo?p.sceneryCredit(photo):p.app.workspace.openLinkText(folder+'/SOURCE_LICENSES.md','',false),'td-scenery-credit');
   button(banner,'风景设置',()=>p.dashboardPreferences(),'td-scenery-settings');

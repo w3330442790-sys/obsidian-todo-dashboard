@@ -105,3 +105,64 @@ body {
   outline: 2px solid var(--interactive-accent);
   outline-offset: 2px;
 }
+/* Obsidian chrome and reading surfaces use the same palette as the dashboard. */
+body {
+  --congrong-plum: #844f85;
+  --congrong-copper: #9a5429;
+  --congrong-jade: #267062;
+  --congrong-pane: color-mix(in srgb, var(--interactive-accent) 8%, var(--background-secondary));
+  --congrong-rule: color-mix(in srgb, var(--interactive-accent) 22%, var(--background-modifier-border));
+  --h3-color: var(--congrong-plum);
+  --h4-color: var(--congrong-jade);
+  --h5-color: var(--congrong-copper);
+  --h6-color: var(--text-muted);
+  --h1-weight: 740;
+  --h2-weight: 680;
+  --h3-weight: 640;
+  --tag-color: var(--text-accent);
+  --tag-background: color-mix(in srgb, var(--interactive-accent) 13%, var(--background-primary-alt));
+  --tag-background-hover: color-mix(in srgb, var(--interactive-accent) 21%, var(--background-primary-alt));
+}
+body.theme-dark {
+  --congrong-plum: #e0b3e9;
+  --congrong-copper: #ecc08b;
+  --congrong-jade: #91d8c0;
+}
+
+.workspace-split.mod-left-split .workspace-tabs,
+.workspace-split.mod-right-split .workspace-tabs {
+  background: linear-gradient(160deg, var(--congrong-pane), var(--background-secondary) 64%);
+}
+:is(.workspace-split.mod-left-split,.workspace-split.mod-right-split) .workspace-leaf-content {
+  background: transparent;
+}
+:is(.nav-file-title,.nav-folder-title).is-active {
+  border-inline-start: 2px solid var(--interactive-accent);
+  background: var(--tag-background);
+  font-weight: 630;
+}
+.nav-folder-title[data-path] { font-weight: 610; }
+.workspace-tab-header.is-active .workspace-tab-header-inner {
+  box-shadow: inset 0 -2px var(--interactive-accent);
+}
+
+.markdown-reading-view .markdown-preview-view :is(h1,h2) {
+  font-family: "Noto Serif CJK SC", "Songti SC", "SimSun", Georgia, serif;
+}
+.markdown-reading-view .markdown-preview-view h2,
+.markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 {
+  border-block-end: 1px solid var(--congrong-rule);
+  padding-block-end: .28em;
+}
+.markdown-reading-view .markdown-preview-view blockquote {
+  border-inline-start: 3px solid var(--congrong-rule);
+  background: var(--tag-background);
+  border-radius: 0 8px 8px 0;
+  padding: .45em 1em;
+}
+.markdown-preview-view .callout,
+.markdown-source-view .callout {
+  border: 1px solid rgba(var(--callout-color), .25);
+  border-inline-start: 3px solid rgb(var(--callout-color));
+  border-radius: 10px;
+}
