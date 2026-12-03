@@ -86,9 +86,7 @@ function focusBar(view,parent,themeHome=false){
 }
 function themeWeek(view,target,all,today){
  const days=C.weekDates(today);
- const future=days.filter(day=>day>today);
- const defaultDate=future.find(day=>all.some(task=>C.taskOnDate(task,day)))||future[0]||today;
- const date=days.includes(view.state.homeWeekDate)?view.state.homeWeekDate:defaultDate;
+ const date=days.includes(view.state.homeWeekDate)?view.state.homeWeekDate:today;
  const box=panel(target,'本周安排',h=>button(h,'周时间轴 ↗',()=>{
   Object.assign(view.state,{timelineMode:'week',timelineDate:date});
   view.go('timeline');
@@ -127,6 +125,7 @@ function homeActions(view,parent){
   button(bar,shortcut.label,()=>p.run(()=>p.openHomeShortcut(shortcut)));
  }
  button(bar,'编辑入口',()=>p.editHomeShortcuts(),'td-link');
+ return bar;
 }
 
 function placeThemeHome(view,parent,blocks,includePlans,preset){
@@ -139,9 +138,10 @@ function placeThemeHome(view,parent,blocks,includePlans,preset){
  const grid=el(parent,'div','td-home-preset-grid');
  grid.dataset.preset=preset;
  const study=preset==='study'&&includePlans;
- const order=study?['plans','today','focus','week']:['today','focus','week',...(includePlans?['plans']:[])];
+ const order=study?['plans','today','week','focus']:['today','week','focus'];
  for(const id of order)add(grid,id);
- const capture=el(parent,'div','td-home-capture');
+ const capture=el(parent,'div','td-home-capture td-home-notes');
+ if(includePlans&&!study)add(capture,'plans');
  for(const id of ['recent','inspiration'])add(capture,id);
  const details=el(parent,'details','td-theme-home-more');
  details.open=!!view.state.homeDetailsOpen;
@@ -230,7 +230,11 @@ function home(view,parent){
   if(p.store.settings.compactHome?.previous)button(menu,'恢复之前布局',()=>p.run(()=>p.restoreHomeLayout()),'td-link');
  }
  button(menu,'风景与布局设置',()=>p.dashboardPreferences(),'td-link');
- homeActions(view,parent);
+ const shortcuts=homeActions(view,parent);
+ if(themeHome){
+  shortcuts.append(tools);
+  if(gallery.enabled!==false)top.remove();
+ }
  const notes=p.notes();
  const metrics=[['今日任务',tasks.length,`${tasks.filter(t=>t.status==='done').length} 项已完成`],['逾期待处理',overdue.length,'查看逾期清单',()=>view.showOverdue()],['笔记库',notes.length,'近 7 天：新增 '+notes.filter(f=>f.stat.ctime>=Date.now()-7*86400000).length+' / 修改 '+notes.filter(f=>f.stat.mtime>=Date.now()-7*86400000).length]];
  if(!themeHome&&view.state.editLayout)el(parent,'p','td-layout-hint','拖动卡片标题换位，拖右下角调整大小；靠近边缘自动滚动，Esc 取消。');

@@ -32,11 +32,32 @@ async function open(browser, viewport, tablet = false) {
 async function checkLayout(page) {
   const cards=page.locator('.td-home-preset-grid > .td-widget');
   const hero=page.locator('.td-scenery');
-  assert.ok((await hero.boundingBox()).height>=175);
+  const today=await page.evaluate(()=>p.lastDay);
+  const activeDay=page.locator('.td-theme-week-day[aria-pressed=true]');
+  assert.equal(await activeDay.getAttribute('aria-label'),today);
+  const otherDay=page.locator('.td-theme-week-day:not([aria-current=date])').first();
+  const other=await otherDay.getAttribute('aria-label');
+  await otherDay.click();
+  await page.evaluate(()=>p.refresh());
+  assert.equal(await activeDay.getAttribute('aria-label'),other);
+  await page.locator('.td-theme-week-day[aria-current=date]').click();
+  assert.equal(await activeDay.getAttribute('aria-label'),today);
+  assert.ok((await hero.boundingBox()).height<=136);
   assert.equal(await hero.locator('.td-scenery-image').evaluate(image=>getComputedStyle(image).maskImage),'none');
-  assert.ok(await page.locator('.td-clock').evaluate(clock=>parseFloat(getComputedStyle(clock).fontSize)>=32));
-  assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.widget)),['today','focus','week','plans']);
+  assert.ok(await page.locator('.td-clock').evaluate(clock=>parseFloat(getComputedStyle(clock).fontSize)>=24));
+  assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.widget)),['today','week','focus']);
   assert.ok((await cards.first().boundingBox()).y<page.viewportSize().height);
+  if(page.viewportSize().width>=900){
+    const focus=await cards.last().boundingBox();
+    assert.ok(focus.y+focus.height<=600, 'primary cards fit in the top 600 CSS pixels');
+  }
+  if(page.viewportSize().width>=900){
+    const [todayCard,weekCard,focusCard]=await Promise.all([0,1,2].map(index=>cards.nth(index).boundingBox()));
+    assert.equal(todayCard.y,weekCard.y);
+    assert.equal(weekCard.x,focusCard.x);
+    assert.ok(focusCard.y>weekCard.y);
+    assert.ok(focusCard.y+focusCard.height<=page.viewportSize().height);
+  }
   assert.equal(await page.getByRole('group',{name:'首页快捷入口'}).getByRole('button',{name:'快速记任务',exact:true}).count(),1);
   assert.equal(await cards.first().getByRole('button',{name:/逾期/}).count(),1);
 
