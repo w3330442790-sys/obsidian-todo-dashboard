@@ -34,25 +34,21 @@ test('completion trend uses actual completion date and includes today and the pr
  assert.deepEqual(trend.at(-1),{date:'2026-11-07',count:2});
  assert.equal(trend.reduce((sum,day)=>sum+day.count,0),3);
 });
-test('bright workspace presets are persisted by the existing theme normalizer',()=>{
- for(const color of ['honey','strawberry','mint','grape']){
-  assert.equal(D.normalizeTheme({color,style:'soft'}).color,color);
+test('the theme menu exposes three paired palettes',()=>{
+ assert.deepEqual(Object.keys(D.PALETTES),['classic','ocean','lavender']);
+ for(const [color,{nightColor}] of Object.entries(D.PALETTES)){
+  assert.deepEqual(D.normalizeTheme({color}),{color,nightColor,style:'soft'});
  }
 });
-test('day and night preferences are independent and legacy colors get matching night defaults',()=>{
- assert.deepEqual(D.normalizeTheme({color:'mint',style:'soft'}),{color:'mint',nightColor:'firefly',style:'soft'});
- assert.deepEqual(D.normalizeTheme({color:'honey',nightColor:'rose-night',style:'minimal'}),{color:'honey',nightColor:'rose-night',style:'minimal'});
- assert.deepEqual(D.normalizeTheme({color:'moon',nightColor:'strawberry'}),{color:'classic',nightColor:'moon',style:'classic'});
-});
-test('switching mode applies the saved palette of that mode',()=>{
+test('switching mode applies the matching side of the same palette',()=>{
  let dark=false;
  const target={dataset:{},ownerDocument:{body:{classList:{contains:()=>dark}}}};
- const theme={color:'strawberry',nightColor:'firefly',style:'soft'};
+ const theme={color:'lavender'};
  D.applyTheme(target,theme);
- assert.deepEqual(target.dataset,{tdMode:'day',tdColor:'strawberry',tdStyle:'soft'});
+ assert.deepEqual(target.dataset,{tdMode:'day',tdColor:'lavender',tdStyle:'soft'});
  dark=true;
  D.applyTheme(target,theme);
- assert.deepEqual(target.dataset,{tdMode:'night',tdColor:'firefly',tdStyle:'soft'});
+ assert.deepEqual(target.dataset,{tdMode:'night',tdColor:'violet-night',tdStyle:'soft'});
 });
 test('theme illustration matches a palette or rotates within the current mode',()=>{
  const art=[

@@ -54,6 +54,15 @@ function card(view,parent,plan,ui,summary=false,scenerySrc=''){const{el,button}=
  if(summary){
   box.classList.add('td-plan-card-summary');
   summaryHero(box,plan,progress,{el,button,edit:()=>editor(view,plan,ui)},scenerySrc,p.app.vault);
+  const next=C.nextPlanTask(plan,p.store.tasks.values());
+  const row=next||plan.goals.length?el(box,'div','td-plan-next'):null;
+  if(next){
+   button(row,'下一步：'+next.title,()=>p.editTask(next),'td-link');
+   button(row,'开始专注',()=>p.run(()=>p.startTimer(next,25)));
+  }else if(plan.goals.length){
+   const goal=plan.goals.find(goal=>goal.value<goal.target)||plan.goals[0];
+   button(row,'创建下一步',()=>p.quickTask({planId:plan.id,goalId:goal.id}),'td-link');
+  }
  }else{
   const top=el(box,'div','td-plan-card-heading');button(top,plan.title,()=>editor(view,plan,ui),'td-plan-title');el(top,'small','td-muted',`${plan.startDate} — ${plan.endDate}`);el(box,'span','td-plan-days',plan.status==='done'?'已完成':`${plan.endDate<C.localDate()?'已到期':'还剩 '+progress.remaining+' 天'}`);if(plan.description)el(box,'p','td-muted',plan.description);
   const label=el(box,'div','td-plan-progress-label');el(label,'span','',`自然进度 ${progress.natural}% · ${progress.delta>=0?'领先':'落后'} ${Math.abs(progress.delta)}%`);el(label,'strong','',`${progress.actual}%`);const track=el(box,'div','td-plan-track');track.setAttribute('role','progressbar');track.setAttribute('aria-label',plan.title+' 完成进度');track.setAttribute('aria-valuenow',String(progress.actual));track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');const bar=el(track,'div','td-plan-fill');bar.style.width=progress.actual+'%';const marker=el(track,'span','td-plan-natural');marker.style.left=progress.natural+'%';

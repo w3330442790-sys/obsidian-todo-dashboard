@@ -162,7 +162,7 @@ class TodoPlugin extends Plugin{
  onunload(){this.jobAbort?.abort();this.literaturePdfAction?.remove();this.explorerOrder?.stop();for(const view of this.views)view.layoutCleanup?.();this.themeDocuments?.forEach(doc=>G.applyAppPalette(doc));this.themeDocuments?.clear();clearTimeout(this.reloadHandle);clearTimeout(this.renderHandle);this.assistant?.close();this.persistTimer();}
  async run(fn){try{return await fn();}catch(e){console.error('[Todo 工作台]',e);new Notice('操作未完成：'+e.message,8000);}}
  refresh(){if(this.interacting){this.pendingRefresh=true;return;}this.pendingRefresh=false;for(const v of this.views)v.render();}
- tick(today=C.localDate()){if(this.lastDay!==today){this.lastDay=today;this.refresh();}for(const view of this.views){const now=new Date();for(const e of view.contentEl.querySelectorAll('[data-now-line]'))e.style.top=(now.getHours()+now.getMinutes()/60)*Number(e.dataset.hourHeight||48)+'px';for(const e of view.contentEl.querySelectorAll('[data-timer]'))e.textContent=C.duration(this.timer?C.elapsed(this.timer):0);const totals=R.focusTotals([...(this.store.sessions?.values()||[])],this.timer);for(const e of view.contentEl.querySelectorAll('[data-focus-total]'))e.textContent=C.duration(totals[e.dataset.focusTotal]||0);}}
+ tick(today=C.localDate()){this.expireTimer();if(this.lastDay!==today){this.lastDay=today;this.refresh();}for(const view of this.views){const now=new Date();for(const e of view.contentEl.querySelectorAll('[data-now-line]'))e.style.top=(now.getHours()+now.getMinutes()/60)*Number(e.dataset.hourHeight||48)+'px';for(const e of view.contentEl.querySelectorAll('[data-timer]'))e.textContent=this.timerDisplay();const totals=R.focusTotals([...(this.store.sessions?.values()||[])],this.timer);for(const e of view.contentEl.querySelectorAll('[data-focus-total]'))e.textContent=C.duration(totals[e.dataset.focusTotal]||0);}}
  scheduleRender(){clearTimeout(this.renderHandle);this.renderHandle=setTimeout(()=>this.refresh(),400);}
  scheduleReload(file){if(this.ready===false)return;if(file&&file.extension!=='md')this.assetDirty=true;clearTimeout(this.reloadHandle);this.reloadHandle=setTimeout(()=>this.run(()=>this.reload()),350);}
  async reload(){const fingerprint=()=>JSON.stringify([...(this.store.snapshots||[])].sort((a,b)=>a[0].localeCompare(b[0])))+JSON.stringify(this.store.errors)+JSON.stringify([...(this.journal?.snapshots||[])])+JSON.stringify(this.journal?.errors);const before=fingerprint();await this.store.load();await this.journal?.load();await this.repairRepeats();await this.loadGalleryCredits();if(before!==fingerprint()||this.assetDirty){this.assetDirty=false;this.applyAppPalette();this.refresh();}}
@@ -306,38 +306,88 @@ class TodoPlugin extends Plugin{
   }
   V.button(root,'关闭',()=>m.close());
  }).open();}
- themePreferences(){const token=this.store.token('settings','settings'),theme=D.normalizeTheme(this.store.settings.theme);
-  new SimpleModal(this,'Obsidian 全局主题',(root,m)=>{
-   const modes=V.el(root,'div','td-theme-modes');
-   const day=V.el(modes,'section','td-theme-mode-card');
-   const color=formSelect(day,'白天配色',Object.entries(D.THEME_COLORS),theme.color);
-   const night=V.el(modes,'section','td-theme-mode-card');
-   const nightColor=formSelect(night,'夜晚配色',Object.entries(D.NIGHT_COLORS),theme.nightColor);
-   const artPreviews=[['day',day,color],['night',night,nightColor]].map(([mode,card,input])=>{
-    const image=V.el(card,'img','td-theme-art-preview');
-    const label=V.el(card,'small','td-muted');
-    image.alt='';
-    return ()=>{
-     const art=V.themeArtwork(mode,input.value);
-     image.hidden=label.hidden=!art;
-     if(art){image.src=art.src;image.style.objectPosition=art.position||'center';label.textContent=art.label;}
-    };
-   });
-   const style=formSelect(root,'界面样式',Object.entries(D.THEME_STYLES),theme.style);
-   const current=()=>D.normalizeTheme({color:color.value,nightColor:nightColor.value,style:style.value});
-   const preview=()=>{D.applyTheme(root,current());for(const update of artPreviews)update();};
-   for(const input of [color,nightColor,style])input.addEventListener('change',preview);
-   preview();
-   V.el(root,'p','td-muted','保存后，白天和夜晚配色会随 Obsidian 外观模式应用到整个应用，包括笔记、侧栏和工作台。');
-   V.el(root,'p','td-muted','已启用 Style Settings 时，可在其「Todo 工作台」分组调整主色、圆角和风景卡片透明度。');
-   const sample=V.panel(root,'卡片预览');
-   V.el(sample,'p','td-muted','这里预览当前日夜模式的配色与工作台样式。');
-   const error=V.el(root,'p','td-error');error.setAttribute('role','alert');
+ themePreferences(){
+  const token=this.store.token('settings','settings'),theme=D.normalizeTheme(this.store.settings.theme);
+  new SimpleModal(this,'从容主题',(root,m)=>{
+   const palette=formSelect(root,'日夜配色',Object.entries(D.PALETTES).map(([id,value])=>[id,value.label]),theme.color);
+   const preview=V.el(root,'div','td-theme-modes');
+   for(const [mode,label] of [['day','白天'],['night','夜晚']]){
+    const card=V.el(preview,'section','td-theme-mode-card td-palette-sample');
+    card.dataset.tdMode=mode;
+    V.el(card,'strong','',label);
+    V.el(card,'span','td-palette-swatch');
+    V.el(card,'small','td-muted','正文与强调色');
+   }
+   const current=()=>D.normalizeTheme({color:palette.value});
+   const render=()=>{
+    const settings=current();
+    D.applyTheme(root,settings);
+    preview.children[0].dataset.sampleColor=settings.color;
+    preview.children[1].dataset.sampleColor=settings.nightColor;
+   };
+   palette.addEventListener('change',render);
+   render();
+   V.el(root,'p','td-muted','配色会随 Obsidian 的白天和夜晚模式切换。');
+   const error=V.el(root,'p','td-error');
+   error.setAttribute('role','alert');
    const actions=V.el(root,'div','td-modal-actions');
    V.button(actions,'取消',()=>m.close());
    const save=V.button(actions,'保存主题',async()=>{
     save.disabled=true;
     try{await this.updateSettings({theme:current()},token);m.close();}
+    catch(e){error.textContent=e.message;}
+    finally{save.disabled=false;}
+   },'mod-cta');
+  }).open();
+ }
+
+ async openHomeShortcut({type,target}){
+  if(type==='command'){
+   if(!this.app.commands?.executeCommandById(target))throw Error('这条 Obsidian 命令当前不可用');
+   return;
+  }
+  const file=this.app.vault.getAbstractFileByPath(target);
+  if(!file||(type==='folder')!==Array.isArray(file.children))throw Error('找不到入口对应的文件或文件夹');
+  if(type==='file')return this.app.workspace.openLinkText(file.path,'',false);
+  const leaf=this.app.workspace.getLeavesOfType('file-explorer')[0];
+  if(!leaf||typeof leaf.view?.revealInFolder!=='function')throw Error('请先在 Obsidian 启用文件列表');
+  await this.app.workspace.revealLeaf(leaf);
+  await leaf.view.revealInFolder(file);
+ }
+
+ editHomeShortcuts(){
+  const token=this.store.token('settings','settings');
+  new SimpleModal(this,'编辑快捷入口',(root,m)=>{
+   const entries=D.homeShortcuts(this.store.settings.homeShortcuts);
+   const list=V.el(root,'div','td-shortcut-editor');
+   const types=[['file','文件'],['folder','文件夹'],['command','Obsidian 命令']];
+   const commands=(this.app.commands?.listCommands?.()||[]).map(command=>[command.id,command.name]);
+   const draw=()=>{
+    list.replaceChildren();
+    entries.forEach((entry,index)=>{
+     const row=V.el(list,'section','td-shortcut-edit-row');
+     const label=formField(row,'显示名称','text',entry.label);
+     label.oninput=()=>{entry.label=label.value;};
+     const type=formSelect(row,'入口类型',types,entry.type);
+     type.onchange=()=>{entry.type=type.value;entry.target='';draw();};
+     const target=entry.type==='command'&&commands.length
+      ?formSelect(row,'Obsidian 命令',[['','选择命令'],...commands,...(entry.target&&!commands.some(([id])=>id===entry.target)?[[entry.target,entry.target]]:[])],entry.target)
+      :formField(row,entry.type==='command'?'命令 ID':'库内路径','text',entry.target);
+     target.oninput=()=>{entry.target=target.value;};
+     V.button(row,'移除',()=>{entries.splice(index,1);draw();},'td-link');
+    });
+   };
+   draw();
+   V.button(root,'＋ 添加入口',()=>{entries.push({label:'',type:'file',target:''});draw();});
+   const error=V.el(root,'p','td-error');
+   error.setAttribute('role','alert');
+   const actions=V.el(root,'div','td-modal-actions');
+   V.button(actions,'取消',()=>m.close());
+   const save=V.button(actions,'保存入口',async()=>{
+    const shortcuts=D.homeShortcuts(entries);
+    if(shortcuts.length!==entries.length){error.textContent='请补全每条入口，并移除重复目标。';return;}
+    save.disabled=true;
+    try{await this.updateSettings({homeShortcuts:shortcuts},token);m.close();}
     catch(e){error.textContent=e.message;}
     finally{save.disabled=false;}
    },'mod-cta');
@@ -537,14 +587,75 @@ class TodoPlugin extends Plugin{
   const error=V.el(root,'p','td-error');V.button(root,'保存设置',async()=>{try{await this.updateSettings({excludedFolders:excludes.value.split('\n').map(s=>s.trim().replace(/\/$/,'')).filter(Boolean)},token);await this.saveLocal({autoOpen:check.checked});m.close();}catch(e){error.textContent=e.message;}},'mod-cta');
  }).open();}
  persistTimer(){try{if(this.timer){this.timer.savedAt=Date.now();localStorage.setItem(this.localKey,JSON.stringify(this.timer));}else localStorage.removeItem(this.localKey);}catch{new Notice('无法保存本机计时状态，请检查存储空间');}}
- async startTimer(task){if(this.timer){new Notice('请先结束当前计时，再开始另一个任务');return;}this.timer={id:C.uid(),taskId:task?.id||null,title:task?.title||'自由专注',accumulated:0,runningSince:Date.now(),segments:[],startedAt:Date.now()};this.persistTimer();this.refresh();}
- async toggleTimer(){if(!this.timer||this.finishing)return;const now=Date.now();if(this.timer.runningSince!=null){this.timer.accumulated=C.elapsed(this.timer,now);this.timer.segments.push({start:this.timer.runningSince,end:now});this.timer.runningSince=null;}else this.timer.runningSince=now;this.persistTimer();this.refresh();}
- async finishTimer(){if(!this.timer||this.finishing)return;this.finishing=true;try{if(this.timer.runningSince!=null){const now=Date.now();this.timer.accumulated=C.elapsed(this.timer,now);this.timer.segments.push({start:this.timer.runningSince,end:now});this.timer.runningSince=null;this.persistTimer();}this.refresh();const record={id:this.timer.id,title:this.timer.title,taskId:this.timer.taskId,segments:clone(this.timer.segments),duration:this.timer.accumulated,endedAt:Date.now()};await this.store.saveSession(record);this.timer=null;this.persistTimer();new Notice('专注记录已保存到时间轴');}finally{this.finishing=false;this.refresh();}}
+ timerDisplay(){
+  const t=this.timer;
+  if(!t)return '00:00:00';
+  return C.duration(t.limitMs?Math.ceil(C.remainingFocus(t)/1000)*1000:C.elapsed(t));
+ }
+
+ async startTimer(task,minutes){
+  if(this.timer){new Notice('请先结束当前计时，再开始另一个任务');return;}
+  const now=Date.now(),limitMs=Number.isInteger(minutes)&&minutes>0?minutes*60000:null;
+  this.timer={id:C.uid(),taskId:task?.id||null,title:task?.title||'自由专注',accumulated:0,runningSince:now,segments:[],startedAt:now,limitMs};
+  this.persistTimer();
+  this.refresh();
+ }
+
+ pauseTimer(now=Date.now()){
+  const t=this.timer;
+  if(t?.runningSince==null)return;
+  const end=C.timerEnd(t,now);
+  t.accumulated=C.elapsed(t,end);
+  if(end>t.runningSince)t.segments.push({start:t.runningSince,end});
+  t.runningSince=null;
+  this.persistTimer();
+ }
+
+ expireTimer(){
+  const t=this.timer;
+  if(t?.runningSince==null||!t.limitMs||C.remainingFocus(t)>0)return;
+  this.pauseTimer();
+  this.refresh();
+  new Notice('番茄专注已到时，可以保存到时间轴');
+ }
+
+ async toggleTimer(){
+  const t=this.timer;
+  if(!t||this.finishing||(t.limitMs&&!C.remainingFocus(t)))return;
+  if(t.runningSince!=null)this.pauseTimer();
+  else{t.runningSince=Date.now();this.persistTimer();}
+  this.refresh();
+ }
+
+ async finishTimer(){
+  if(!this.timer||this.finishing)return;
+  this.finishing=true;
+  try{
+   this.pauseTimer();
+   this.refresh();
+   const {id,title,taskId,segments,accumulated}=this.timer;
+   await this.store.saveSession({id,title,taskId,segments:clone(segments),duration:accumulated,endedAt:Date.now()});
+   this.timer=null;
+   this.persistTimer();
+   new Notice('专注记录已保存到时间轴');
+  }finally{this.finishing=false;this.refresh();}
+ }
  reviewTimer(cutoff){
   if(!this.timer||this.recovering)return;this.recovering=true;const t=this.timer,wasRunning=t.runningSince!=null,now=Date.now();
-  if(wasRunning){const end=Math.max(t.runningSince,Math.min(cutoff,now));t.accumulated=C.elapsed(t,end);t.segments.push({start:t.runningSince,end});t.runningSince=null;this.persistTimer();}
+  const lastStart=t.runningSince;
+  if(wasRunning)this.pauseTimer(Math.min(cutoff,now));
   const modal=new SimpleModal(this,'恢复上次专注',(root,m)=>{V.el(root,'p','',`任务：${t.title}，已记录 ${C.duration(t.accumulated)}。当前已暂停。`);
-   if(wasRunning){V.el(root,'p','td-muted','是否计入离开应用期间的时间？');V.button(root,'计入并继续',()=>{if(this.timer!==t)return m.close();const start=Math.max(cutoff,t.startedAt);t.segments.push({start,end:now});t.accumulated+=Math.max(0,now-start);t.runningSince=Date.now();this.persistTimer();this.refresh();m.close();},'mod-cta');}
+   if(wasRunning&&(!t.limitMs||C.remainingFocus(t,now)>0)){
+    V.el(root,'p','td-muted','是否计入离开应用期间的时间？');
+    V.button(root,'计入并继续',()=>{
+     if(this.timer!==t)return m.close();
+     t.runningSince=Math.max(lastStart,Math.min(cutoff,now));
+     this.pauseTimer(now);
+     if(!t.limitMs||C.remainingFocus(t,now)>0){t.runningSince=Date.now();this.persistTimer();}
+     this.refresh();
+     m.close();
+    },'mod-cta');
+   }
    V.button(root,'保持暂停',()=>{this.refresh();m.close();});V.button(root,'结束并保存',()=>this.run(async()=>{await this.finishTimer();m.close();}));
   });const baseClose=modal.onClose.bind(modal);modal.onClose=()=>{this.recovering=false;baseClose();this.refresh();};modal.open();
  }

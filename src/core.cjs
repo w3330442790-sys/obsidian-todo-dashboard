@@ -38,7 +38,29 @@ function rescheduleTask(task,date){
  S.validateTaskSchedule(moved);
  return moved;
 }
-function elapsed(timer,now=Date.now()){return Math.max(0,(timer.accumulated||0)+(timer.runningSince==null?0:now-timer.runningSince));}
+function timerEnd(timer,now=Date.now()){
+ if(timer.runningSince==null)return now;
+ const remaining=timer.limitMs>0?Math.max(0,timer.limitMs-(timer.accumulated||0)):Infinity;
+ return Math.max(timer.runningSince,Math.min(now,timer.runningSince+remaining));
+}
+
+function elapsed(timer,now=Date.now()){
+ const current=timer.runningSince==null?0:timerEnd(timer,now)-timer.runningSince;
+ return Math.max(0,(timer.accumulated||0)+current);
+}
+
+function remainingFocus(timer,now=Date.now()){
+ return Math.max(0,(timer.limitMs||0)-elapsed(timer,now));
+}
+
+function nextPlanTask(plan,tasks){
+ const goalIds=new Set(plan.goals.map(goal=>goal.id));
+ return [...tasks].filter(task=>task.status==='open'&&!task.deleted&&
+  task.planGoal?.planId===plan.id&&goalIds.has(task.planGoal.goalId))
+  .sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||
+   (a.startTime||'').localeCompare(b.startTime||'')||a.id.localeCompare(b.id))[0];
+}
+
 function dailyDuration(session,date){
  const start=parseDate(date).getTime(),end=parseDate(addDays(date,1)).getTime();
  return (session.segments||[]).reduce((n,s)=>n+Math.max(0,Math.min(end,s.end)-Math.max(start,s.start)),0);
@@ -82,4 +104,4 @@ function matchesNote(path,tags,filter){
  if(filter.kind==='tag')return tags.includes(v.startsWith('#')?v:'#'+v);
  return path.startsWith(v+'/');
 }
-module.exports={...S,QUADRANTS,PALETTE,localDate,parseDate,addDays,uid,nextOccurrence,completeTask,rescheduleTask,elapsed,dailyDuration,duration,encodeRecord,decodeRecord,matchesNote};
+module.exports={...S,QUADRANTS,PALETTE,localDate,parseDate,addDays,uid,nextOccurrence,completeTask,rescheduleTask,elapsed,timerEnd,remainingFocus,nextPlanTask,dailyDuration,duration,encodeRecord,decodeRecord,matchesNote};

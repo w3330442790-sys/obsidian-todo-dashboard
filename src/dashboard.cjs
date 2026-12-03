@@ -9,16 +9,38 @@ const COMPACT_SPANS={plans:6,week:6,stats:12,today:5,inspiration:4,focus:3,recen
 const COMPACT_HEIGHTS={plans:280,week:280,stats:62,today:208,inspiration:208,focus:208,recent:220,reflection:220,custom:220,assistant:64,trend:210};
 const minHeight=id=>id==='stats'?50:id==='assistant'?56:180;
 const copy=value=>JSON.parse(JSON.stringify(value));
-const THEME_COLORS={classic:'从容青',ocean:'海屿蓝',forest:'松林绿',lavender:'暮山紫',terracotta:'暖陶橙',honey:'蜂蜜晴空',strawberry:'草莓牛奶',mint:'薄荷汽水',grape:'葡萄软糖'};
-const NIGHT_COLORS={moon:'月光蓝',firefly:'萤火青','violet-night':'星梦紫','rose-night':'灯下玫瑰'};
-const NIGHT_DEFAULTS={forest:'firefly',mint:'firefly',lavender:'violet-night',grape:'violet-night',terracotta:'rose-night',strawberry:'rose-night'};
-const THEME_STYLES={classic:'经典圆角',minimal:'极简直角',soft:'柔和卡片'};
+const PALETTES={
+ classic:{label:'从容青',nightColor:'firefly'},
+ ocean:{label:'海屿蓝',nightColor:'moon'},
+ lavender:{label:'暮山紫',nightColor:'violet-night'}
+};
+const LEGACY_PALETTES={forest:'classic',mint:'classic',terracotta:'classic',honey:'ocean',strawberry:'lavender',grape:'lavender'};
 function normalizeTheme(input){
  const raw=object(input);
- const color=Object.hasOwn(THEME_COLORS,raw.color)?raw.color:'classic';
- const nightColor=Object.hasOwn(NIGHT_COLORS,raw.nightColor)?raw.nightColor:NIGHT_DEFAULTS[color]||'moon';
- const style=Object.hasOwn(THEME_STYLES,raw.style)?raw.style:'classic';
- return {color,nightColor,style};
+ const color=Object.hasOwn(PALETTES,raw.color)?raw.color:
+  Object.hasOwn(LEGACY_PALETTES,raw.color)?LEGACY_PALETTES[raw.color]:'classic';
+ return {color,nightColor:PALETTES[color].nightColor,style:'soft'};
+}
+
+const HOME_PRESETS={daily:'日常工作',study:'学习研究',custom:'自定义布局'};
+function homePreset(settings,themed){
+ if(Object.hasOwn(HOME_PRESETS,settings.homePreset))return settings.homePreset;
+ return themed&&settings.congrongHome!==false?'daily':'custom';
+}
+
+function homeShortcuts(input){
+ const seen=new Set(),result=[];
+ if(!Array.isArray(input))return result;
+ for(const entry of input){
+  if(!['file','folder','command'].includes(entry?.type))continue;
+  const label=typeof entry.label==='string'?entry.label.trim():'';
+  const target=typeof entry.target==='string'?entry.target.trim():'';
+  const key=entry.type+':'+target;
+  if(!label||!target||seen.has(key))continue;
+  seen.add(key);
+  result.push({type:entry.type,target,label});
+ }
+ return result;
 }
 function themeMode(element){
  return element.ownerDocument?.body?.classList.contains('theme-dark')?'night':'day';
@@ -84,4 +106,4 @@ function placeWidgets(view,parent,blocks,ui){
  }
  return grid;
 }
-module.exports={WIDGETS,NAMES,normalizeLayout,moveWidget,moveWidgetAfter,dailyImage,themeIllustration,clamp,placeWidgets,dropTarget,resizeSize,compactLayout,applyCompactSettings,migrateCompactSettings,restoreCompactSettings,THEME_COLORS,NIGHT_COLORS,THEME_STYLES,normalizeTheme,themeMode,applyTheme,showPlanning,completionTrend};
+module.exports={WIDGETS,NAMES,normalizeLayout,moveWidget,moveWidgetAfter,dailyImage,themeIllustration,clamp,placeWidgets,dropTarget,resizeSize,compactLayout,applyCompactSettings,migrateCompactSettings,restoreCompactSettings,PALETTES,HOME_PRESETS,homePreset,homeShortcuts,normalizeTheme,themeMode,applyTheme,showPlanning,completionTrend};

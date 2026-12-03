@@ -5,32 +5,8 @@ body:not(.theme-dark)[data-td-day-color="classic"],
 :is(.td-host,.td-modal)[data-td-color="classic"] { --td-preset-accent: #186b64; }
 body:not(.theme-dark)[data-td-day-color="ocean"],
 :is(.td-host,.td-modal)[data-td-color="ocean"] { --td-preset-accent: #1f63a8; }
-body:not(.theme-dark)[data-td-day-color="forest"],
-:is(.td-host,.td-modal)[data-td-color="forest"] { --td-preset-accent: #34643d; }
 body:not(.theme-dark)[data-td-day-color="lavender"],
 :is(.td-host,.td-modal)[data-td-color="lavender"] { --td-preset-accent: #6d4a99; }
-body:not(.theme-dark)[data-td-day-color="terracotta"],
-:is(.td-host,.td-modal)[data-td-color="terracotta"] { --td-preset-accent: #994b30; }
-body:not(.theme-dark)[data-td-day-color="honey"],
-:is(.td-host,.td-modal)[data-td-color="honey"] {
-  --td-preset-accent: #235b97;
-  --td-palette-pop: #ffd66b;
-}
-body:not(.theme-dark)[data-td-day-color="strawberry"],
-:is(.td-host,.td-modal)[data-td-color="strawberry"] {
-  --td-preset-accent: #a13962;
-  --td-palette-pop: #ffa9bc;
-}
-body:not(.theme-dark)[data-td-day-color="mint"],
-:is(.td-host,.td-modal)[data-td-color="mint"] {
-  --td-preset-accent: #186951;
-  --td-palette-pop: #87e6c1;
-}
-body:not(.theme-dark)[data-td-day-color="grape"],
-:is(.td-host,.td-modal)[data-td-color="grape"] {
-  --td-preset-accent: #6544a2;
-  --td-palette-pop: #cdb0fa;
-}
 body.theme-dark[data-td-night-color="moon"],
 :is(.td-host,.td-modal)[data-td-color="moon"] {
   --td-accent-dark: #a5c3ff;
@@ -45,11 +21,6 @@ body.theme-dark[data-td-night-color="violet-night"],
 :is(.td-host,.td-modal)[data-td-color="violet-night"] {
   --td-accent-dark: #d4bfff;
   --td-palette-pop: #ae91f4;
-}
-body.theme-dark[data-td-night-color="rose-night"],
-:is(.td-host,.td-modal)[data-td-color="rose-night"] {
-  --td-accent-dark: #ffc0ce;
-  --td-palette-pop: #f2a188;
 }
 
 body[data-td-day-color][data-td-night-color] {
@@ -116,10 +87,6 @@ body.theme-dark :is(.td-host,.td-modal)[data-td-color][data-td-style] {
 body .td-host[data-td-color] .td-nav.is-active { color: var(--td-accent); }
 .td-host .td-clock { color: var(--td-accent); }
 
-:is(.td-host,.td-modal)[data-td-style="minimal"] {
-  --td-preset-radius: 3px;
-  --td-control-radius: 3px;
-}
 :is(.td-host,.td-modal)[data-td-style="soft"] {
   --td-preset-radius: 20px;
   --td-control-radius: 14px;

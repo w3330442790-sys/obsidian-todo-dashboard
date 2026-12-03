@@ -289,3 +289,91 @@
 .is-mobile .nav-files-container .td-explorer-row-grip { flex-basis: 32px; min-height: 28px; opacity: .8; }
 .nav-files-container [data-td-explorer-drop=before] { box-shadow: inset 0 2px var(--interactive-accent); }
 .nav-files-container [data-td-explorer-drop=after] { box-shadow: inset 0 -2px var(--interactive-accent); }
+
+/* The order in the preset is also the reading and keyboard order. */
+.td-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 0 14px;
+}
+
+.td-home-preset-grid, .td-home-capture {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block-end: 14px;
+}
+
+.td-home-preset-grid .td-widget, .td-home-capture .td-widget {
+  min-width: 0;
+}
+
+.td-home-preset-grid :is(.td-panel,.td-focus), .td-home-capture .td-panel {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.td-home-preset-grid .td-task-scroll,
+.td-home-preset-grid .td-plan-summary-scroll,
+.td-home-capture .td-note-scroll {
+  max-height: 240px;
+  overflow: auto;
+}
+
+.td-home-capture :is([data-widget=stats],[data-widget=trend],[data-widget=assistant]) {
+  grid-column: 1 / -1;
+}
+
+.td-plan-next {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.td-plan-next button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.td-focus-complete { color: var(--td-accent); font-weight: 600; }
+
+.td-palette-sample {
+  --sample-accent: #186b64;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  background: #faf9f6;
+  color: #252d32;
+}
+
+.td-palette-sample[data-td-mode=night] {
+  --sample-accent: #96e6cb;
+  background: #18222f;
+  color: #eef3f7;
+}
+
+.td-modal:has(select option[value=ocean]:checked) .td-palette-sample { --sample-accent: #1f63a8; }
+.td-modal:has(select option[value=ocean]:checked) .td-palette-sample[data-td-mode=night] { --sample-accent: #a5c3ff; }
+.td-modal:has(select option[value=lavender]:checked) .td-palette-sample { --sample-accent: #6d4a99; }
+.td-modal:has(select option[value=lavender]:checked) .td-palette-sample[data-td-mode=night] { --sample-accent: #d4bfff; }
+.td-palette-sample small { color: inherit; }
+.td-palette-swatch { width: 18px; height: 18px; border-radius: 50%; background: var(--sample-accent); }
+
+.td-shortcut-edit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--background-modifier-border);
+}
+.td-shortcut-edit-row :is(input,select) { width: 100%; min-width: 0; }
+
+@container (max-width: 660px) {
+  .td-home-preset-grid, .td-home-capture { grid-template-columns: minmax(0, 1fr); }
+  .td-home-actions .td-button { min-height: 36px; }
+  .td-trend-month { display: none; }
+}

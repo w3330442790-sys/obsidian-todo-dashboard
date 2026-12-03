@@ -70,17 +70,25 @@ function focusBar(view,parent,themeHome=false){
  const p=view.plugin,box=el(parent,'section','td-focus'),left=el(box,'div','');
  if(themeHome)withIcon(el(left,'h3','td-theme-focus-heading','专注计时'),'⏱️');
  else withIcon(el(left,'div','td-eyebrow','FOCUS / 专注'),'⏱️');
- el(left,'div','td-focus-title',p.timer?.title||'留一段时间，专注当下');const time=el(box,'div','td-clock',C.duration(p.timer?C.elapsed(p.timer):0));time.dataset.timer='true';
+ el(left,'div','td-focus-title',p.timer?.title||'留一段时间，专注当下');const time=el(box,'div','td-clock',p.timerDisplay());time.dataset.timer='true';
  const actions=el(box,'div','td-focus-actions');
- if(!p.timer)button(actions,'开始计时',()=>p.run(()=>p.startTimer(null)),'mod-cta','▶️');
+ if(!p.timer){
+  button(actions,'开始计时',()=>p.run(()=>p.startTimer(null)),'mod-cta','▶️');
+  button(actions,'番茄 25 分钟',()=>p.run(()=>p.startTimer(null,25)));
+ }
  else{
-  button(actions,p.timer.runningSince==null?'继续':'暂停',()=>p.run(()=>p.toggleTimer())).disabled=!!p.finishing;
+  const complete=p.timer.limitMs&&!C.remainingFocus(p.timer);
+  if(complete)el(actions,'span','td-focus-complete','番茄已到时').setAttribute('role','status');
+  else button(actions,p.timer.runningSince==null?'继续':'暂停',()=>p.run(()=>p.toggleTimer())).disabled=!!p.finishing;
   button(actions,p.finishing?'保存中…':'结束并保存',()=>p.run(()=>p.finishTimer()),'mod-cta').disabled=!!p.finishing;
  }
- const totals=R.focusTotals([...p.store.sessions.values()],p.timer);const metrics=el(box,'div','td-focus-totals');for(const[key,label]of [['today','今日'],['week','本周'],['total','累计']]){const item=el(metrics,'span','');el(item,'small','td-muted',label);const value=el(item,'strong','',C.duration(totals[key]));value.dataset.focusTotal=key;}el(box,'div','td-focus-caption','正计时 · 暂停不计入 · 累计保留');
+ const totals=R.focusTotals([...p.store.sessions.values()],p.timer);const metrics=el(box,'div','td-focus-totals');for(const[key,label]of [['today','今日'],['week','本周'],['total','累计']]){const item=el(metrics,'span','');el(item,'small','td-muted',label);const value=el(item,'strong','',C.duration(totals[key]));value.dataset.focusTotal=key;}el(box,'div','td-focus-caption',p.timer?.limitMs?'番茄倒计时 · 到时暂停':'暂停时间不计入专注');
 }
 function themeWeek(view,target,all,today){
- const days=C.weekDates(today),date=days.includes(view.state.homeWeekDate)?view.state.homeWeekDate:today;
+ const days=C.weekDates(today);
+ const future=days.filter(day=>day>today);
+ const defaultDate=future.find(day=>all.some(task=>C.taskOnDate(task,day)))||future[0]||today;
+ const date=days.includes(view.state.homeWeekDate)?view.state.homeWeekDate:defaultDate;
  const box=panel(target,'本周安排',h=>button(h,'周时间轴 ↗',()=>{
   Object.assign(view.state,{timelineMode:'week',timelineDate:date});
   view.go('timeline');
@@ -99,26 +107,48 @@ function themeWeek(view,target,all,today){
  const scroll=el(box,'div','td-task-scroll');
  taskList(view,scroll,sortTasks(all.filter(t=>C.taskOnDate(t,date))),'这一天暂无安排');
 }
-function placeThemeHome(parent,blocks,includePlans){
- const ids=['today','week','focus','recent','inspiration','reflection'];
+function homeActions(view,parent){
+ const p=view.plugin,bar=el(parent,'div','td-home-actions');
+ bar.setAttribute('role','group');
+ bar.setAttribute('aria-label','首页快捷入口');
+ button(bar,'快速记任务',()=>p.quickTask(),'mod-cta');
+ button(bar,'灵感速记',()=>{
+  const input=parent.querySelector('.td-journal-input');
+  if(input)input.focus();
+  else{view.go('journal');view.contentEl.querySelector('.td-journal-input')?.focus();}
+ });
+ for(const [page,label] of [['plans','查看计划'],['courses','继续课程'],['literature','查阅文献'],['journal','打开复盘']]){
+  button(bar,label,()=>{
+   view.go(page);
+   if(page==='journal')view.contentEl.querySelector('.td-review-text')?.focus();
+  });
+ }
+ for(const shortcut of D.homeShortcuts(p.store.settings.homeShortcuts)){
+  button(bar,shortcut.label,()=>p.run(()=>p.openHomeShortcut(shortcut)));
+ }
+ button(bar,'编辑入口',()=>p.editHomeShortcuts(),'td-link');
+}
+
+function placeThemeHome(view,parent,blocks,includePlans,preset){
  const add=(target,id)=>{
   const box=el(target,'section','td-widget');
   box.dataset.widget=id;
   box.setAttribute('aria-label',D.NAMES[id]+'模块');
   blocks[id](el(box,'div','td-widget-body'));
  };
- const overview=el(parent,'div','td-theme-home-overview');
- if(includePlans)add(overview,'plans');
- const stats=el(overview,'div','td-theme-home-stats');
- add(stats,'stats');
- add(stats,'custom');
- const grid=el(parent,'div','td-theme-home-grid');
- for(const id of ids)add(grid,id);
- const trend=el(parent,'div','td-theme-home-trend');
- add(trend,'trend');
+ const grid=el(parent,'div','td-home-preset-grid');
+ grid.dataset.preset=preset;
+ const study=preset==='study'&&includePlans;
+ const order=study?['plans','today','focus','week']:['today','focus','week',...(includePlans?['plans']:[])];
+ for(const id of order)add(grid,id);
+ const capture=el(parent,'div','td-home-capture');
+ for(const id of ['recent','inspiration'])add(capture,id);
  const details=el(parent,'details','td-theme-home-more');
- el(details,'summary','','Codex 助手');
- add(el(details,'div','td-theme-home-secondary'),'assistant');
+ details.open=!!view.state.homeDetailsOpen;
+ details.addEventListener('toggle',()=>{view.state.homeDetailsOpen=details.open;});
+ el(details,'summary','','统计、趋势与复盘');
+ const secondary=el(details,'div','td-theme-home-secondary td-home-capture');
+ for(const id of ['stats','custom','trend','reflection','assistant'])add(secondary,id);
 }
 function renderCompletionTrend(parent,tasks,today){
  const days=D.completionTrend(tasks,today);
@@ -137,7 +167,11 @@ function renderCompletionTrend(parent,tasks,today){
  for(const {date,count} of days){
   const header=el(dates,'th','td-trend-date');
   header.scope='col';
-  el(header,'time','',date.slice(5)).dateTime=date;
+  const time=el(header,'time','td-trend-date-label');
+  time.dateTime=date;
+  time.setAttribute('aria-label',date);
+  el(time,'span','td-trend-month',date.slice(5,8));
+  el(time,'span','',date.slice(8));
   const column=el(counts,'td','td-trend-day');
   column.title=`${date} · 完成 ${count} 项`;
   const barArea=el(column,'div','td-trend-bar-area');
@@ -149,7 +183,8 @@ function renderCompletionTrend(parent,tasks,today){
 function home(view,parent){
  const p=view.plugin,today=C.localDate(),all=[...p.store.tasks.values()].filter(t=>!t.deleted),tasks=sortTasks(all.filter(t=>C.taskOnDate(t,today)));
  const overdue=all.filter(t=>isOverdue(t,today));
- const themeHome=G.usesThemeHome(view.contentEl.classList.contains('td-congrong'),p.store.settings);
+ const preset=D.homePreset(p.store.settings,view.contentEl.classList.contains('td-congrong'));
+ const themeHome=preset!=='custom';
  const compact=themeHome||p.store.settings.compactHome?.active!==false;parent.classList.toggle('td-compact',compact);parent.classList.toggle('td-theme-home',themeHome);const gallery=p.store.settings.gallery||{};
  const includePlans=D.showPlanning(p.store.settings);
  let scenerySrc='';
@@ -183,13 +218,15 @@ function home(view,parent){
   button(actions,view.state.editLayout?'完成布局':'编辑布局',()=>{view.state.editLayout=!view.state.editLayout;view.render();});
  }
  const tools=el(actions,'details','td-layout-tools');el(tools,'summary','','布局与外观');const menu=el(tools,'div','td-layout-menu');
- if(view.contentEl.classList.contains('td-congrong'))button(menu,themeHome?'使用自定义布局':'应用从容布局',()=>p.run(()=>p.updateSettings({congrongHome:!themeHome})),'td-link');
+ const presets=select(menu,Object.entries(D.HOME_PRESETS),preset,value=>p.run(()=>p.updateSettings({homePreset:value})));
+ presets.setAttribute('aria-label','首页布局预设');
  button(menu,includePlans?(themeHome?'隐藏计划模块':'隐藏计划与本周模块'):(themeHome?'显示计划模块':'显示计划与本周模块'),()=>p.run(()=>p.updateSettings({planningWidgets:!includePlans})),'td-link');
  if(!themeHome){
   button(menu,'应用紧凑推荐布局',()=>p.run(()=>p.applyCompactLayout()),'td-link');
   if(p.store.settings.compactHome?.previous)button(menu,'恢复之前布局',()=>p.run(()=>p.restoreHomeLayout()),'td-link');
  }
  button(menu,'风景与布局设置',()=>p.dashboardPreferences(),'td-link');
+ homeActions(view,parent);
  const notes=p.notes();
  const metrics=[['今日任务',tasks.length,`${tasks.filter(t=>t.status==='done').length} 项已完成`],['逾期待处理',overdue.length,'查看逾期清单',()=>view.showOverdue()],['笔记库',notes.length,'近 7 天：新增 '+notes.filter(f=>f.stat.ctime>=Date.now()-7*86400000).length+' / 修改 '+notes.filter(f=>f.stat.mtime>=Date.now()-7*86400000).length]];
  if(!themeHome&&view.state.editLayout)el(parent,'p','td-layout-hint','拖动卡片标题换位，拖右下角调整大小；靠近边缘自动滚动，Esc 取消。');
@@ -205,7 +242,6 @@ function home(view,parent){
    const todo=panel(target,'今日待办',h=>{
     const actions=el(h,'div','td-heading-actions');
     if(themeHome&&overdue.length)button(actions,`逾期 ${overdue.length} 项`,()=>view.showOverdue(),'td-theme-overdue');
-    button(actions,'快速记任务',()=>p.quickTask(),themeHome?'mod-cta':'td-link','✏️');
     if(!themeHome)button(actions,'＋ 新建',()=>p.editTask(null,{date:today}),'td-link');
    },pageIcons.today);
    const scroll=el(todo,'div','td-task-scroll');
@@ -221,7 +257,7 @@ function home(view,parent){
   custom:target=>{const custom=panel(target,'我的笔记统计',h=>button(h,'＋ 添加统计',()=>p.editStat(),'td-link'),'📊');const cards=el(custom,'div','td-custom-stats');if(!(p.store.settings.stats||[]).length)empty(cards,'添加文件夹或标签，观察知识积累。');for(const stat of p.store.settings.stats||[]){const matches=notes.filter(f=>C.matchesNote(f.path,p.noteTags(f),stat));const card=el(cards,'div','td-custom-stat');button(card,`${stat.kind==='tag'?'#':'▱'} ${stat.value}`,()=>p.showNotes(stat.value,matches),'td-link');el(card,'strong','',matches.length);button(card,'移除',()=>p.run(()=>p.updateSettings({stats:p.store.settings.stats.filter(x=>x.id!==stat.id)})),'td-small td-muted');}},
   assistant:target=>compact?H.renderAssistantSummary(view,target,{el,button,panel}):A.renderAssistant(view,target,{el,button,select,heading,panel,empty})
  };
- if(themeHome)placeThemeHome(parent,blocks,includePlans);
+ if(themeHome)placeThemeHome(view,parent,blocks,includePlans,preset);
  else D.placeWidgets(view,parent,blocks,{el,button,select});
 }
 function calendar(view,parent){
