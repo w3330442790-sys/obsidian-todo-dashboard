@@ -121,7 +121,7 @@ async function checkUpgrade(page) {
   const previousColors = await appColors();
   await page.getByRole('button',{name:'工作台主题'}).click();
   const palette=page.getByLabel('日夜配色',{exact:true});
-  assert.equal(await palette.locator('option').count(),3);
+  assert.equal(await palette.locator('option').count(),7);
   await palette.selectOption('ocean');
   assert.equal(await page.locator('.td-palette-sample').count(),2);
   assert.deepEqual(await appColors(),previousColors,'preview leaves the application palette alone');
@@ -235,6 +235,50 @@ async function main() {
   await fs.mkdir(out, {recursive:true});
   const browser = await chromium.launch({headless:true, executablePath:browserPath});
   try {
+    for(const width of [1280,820,390]){
+      const {page,errors}=await open(browser,{width,height:900},width<1000);
+      await page.getByRole('button',{name:'工作台主题'}).click();
+      await page.getByLabel('日夜配色',{exact:true}).selectOption('rose');
+      await page.getByLabel('卡片款式',{exact:true}).selectOption('composer');
+      await page.getByRole('button',{name:'保存主题'}).click();
+      await page.locator('.td-host[data-td-style=composer][data-td-color=rose]').waitFor();
+      await page.evaluate(async()=>{
+        await p.saveTask({...p.store.tasks.get('demo-0'),id:'backlog',title:'稍后安排',repeat:'none',date:'',startTime:''});
+        const date=p.lastDay;
+        const end=new Date(date+'T00:00Z');end.setUTCDate(end.getUTCDate()+8);
+        const endDate=end.toISOString().slice(0,10);
+        await p.store.savePlan({id:'sample',title:'期末复习',startDate:date,endDate,status:'open',
+          goals:[{id:'unit',kind:'count',title:'章节',value:3,target:5}]});
+        await p.saveTask({...p.store.tasks.get('demo-0'),id:'span',title:'汇总笔记',repeat:'none',endDate});
+        p.refresh();
+      });
+      await page.locator('.td-layout-tools > summary').click();
+      await page.getByLabel('首页布局预设').selectOption('apex');
+      await page.locator('[data-preset=apex]').waitFor();
+      await page.screenshot({path:path.join(out,'apex-'+width+'.png')});
+      const overflow=()=>page.locator('.td-main').evaluate(e=>e.scrollWidth-e.clientWidth);
+      assert.ok(await overflow()<=1,'Apex overflow '+width);
+      await page.locator('.td-apex-summary button').last().click();
+      await page.locator('.td-g-bar[data-kind=plan]').waitFor();
+      await page.getByLabel('甘特图跨度').selectOption('30');
+      assert.equal(await page.locator('.td-g-header span').count(),30);
+      assert.ok(await overflow()<=1,'Gantt overflow '+width);
+      await page.screenshot({path:path.join(out,'gantt-'+width+'.png')});
+      assert.equal(await page.locator('.td-g-backlog button').filter({hasText:'稍后安排'}).count(),1);
+      const pinned=await page.locator('.td-g-scroll').evaluate(e=>{
+        const name=e.querySelector('.td-g-name');
+        const left=name.getBoundingClientRect().left;
+        e.scrollLeft=200;
+        return Math.abs(name.getBoundingClientRect().left-left)<1;
+      });
+      assert.ok(pinned);
+      await page.locator('.td-g-scroll').evaluate(e=>e.scrollLeft=0);
+      await page.locator('.td-g-bar[data-kind=plan]').click();
+      await page.getByText('编辑计划',{exact:true}).waitFor();
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+    console.log('PASS Composer, Apex and Gantt');
     const desktop = await open(browser, {width:1280, height:800});
     const {page} = desktop;
     await checkLayout(page);

@@ -98,14 +98,14 @@
 .td-theme-home .td-home-preset-grid { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); }
 
 @container todo-workspace (min-width: 900px) {
-  .td-theme-home .td-home-preset-grid:not([data-preset=study]) {
+  .td-theme-home .td-home-preset-grid[data-preset=daily] {
     grid-template-areas: 'today week' 'today focus';
     grid-template-rows: 158px 122px;
   }
-  .td-home-preset-grid:not([data-preset=study]) .td-widget { min-height: 0; }
-  .td-home-preset-grid:not([data-preset=study]) [data-widget=today] { grid-area: today; }
-  .td-home-preset-grid:not([data-preset=study]) [data-widget=week] { grid-area: week; }
-  .td-home-preset-grid:not([data-preset=study]) [data-widget=focus] { grid-area: focus; }
+  .td-home-preset-grid[data-preset=daily] .td-widget { min-height: 0; }
+  .td-home-preset-grid[data-preset=daily] [data-widget=today] { grid-area: today; }
+  .td-home-preset-grid[data-preset=daily] [data-widget=week] { grid-area: week; }
+  .td-home-preset-grid[data-preset=daily] [data-widget=focus] { grid-area: focus; }
   .td-theme-home .td-home-notes:has([data-widget=plans]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 

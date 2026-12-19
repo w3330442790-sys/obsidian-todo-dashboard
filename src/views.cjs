@@ -18,8 +18,8 @@ function select(parent,options,value,change){const s=el(parent,'select','td-sele
 function empty(parent,text){el(parent,'div','td-empty',text);}
 function heading(parent,kicker,title,detail,icon){const h=el(parent,'div','td-section-heading');if(kicker)el(h,'div','td-eyebrow',kicker);withIcon(el(h,'h2','',title),icon);if(detail)el(h,'p','td-muted',detail);return h;}
 function panel(parent,title,action,icon){const p=el(parent,'section','td-panel');const h=el(p,'div','td-panel-heading');withIcon(el(h,'h3','',title),icon);if(action)action(h);return p;}
-const pageNames={journal:'灵感与复盘',courses:'课程整理',literature:'文献专区',plans:'计划',home:'首页',today:'今日待办',calendar:'日程概览',timeline:'时间轴',quadrants:'四象限',inbox:'待办箱',lists:'分类清单',assistant:'Codex 助手',trash:'回收站'};
-const pageIcons={home:'🏡',today:'📝',calendar:'📅',quadrants:'🧩',timeline:'🕰️',plans:'🎯',inbox:'📥',lists:'🗂️',trash:'🗑️',journal:'💡',courses:'📚',literature:'📑',assistant:'🤖'};
+const pageNames={journal:'灵感与复盘',courses:'课程整理',literature:'文献专区',gantt:'甘特图',plans:'计划',home:'首页',today:'今日待办',calendar:'日程概览',timeline:'时间轴',quadrants:'四象限',inbox:'待办箱',lists:'分类清单',assistant:'Codex 助手',trash:'回收站'};
+const pageIcons={home:'🏡',today:'📝',calendar:'📅',quadrants:'🧩',timeline:'🕰️',gantt:'▤',plans:'🎯',inbox:'📥',lists:'🗂️',trash:'🗑️',journal:'💡',courses:'📚',literature:'📑',assistant:'🤖'};
 function sortTasks(tasks){return [...tasks].sort((a,b)=>(a.status==='done')-(b.status==='done')||(a.date||'9999').localeCompare(b.date||'9999')||(a.startTime||'').localeCompare(b.startTime||'')||a.title.localeCompare(b.title));}
 function isOverdue(task,today){return task.status==='open'&&task.date&&(task.endDate||task.date)<today;}
 function filtered(view,tasks){const s=view.state;return sortTasks(tasks.filter(t=>!t.deleted&&(!s.list||t.listId===s.list)&&(s.showDone||t.status!=='done')&&(!s.query||t.title.toLowerCase().includes(s.query.toLowerCase()))));}
@@ -135,20 +135,28 @@ function placeThemeHome(view,parent,blocks,includePlans,preset){
   box.setAttribute('aria-label',D.NAMES[id]+'模块');
   blocks[id](el(box,'div','td-widget-body'));
  };
+ if(preset==='apex'){
+  const strip=el(parent,'div','td-home-capture td-apex-summary');
+  add(strip,'stats');
+  button(strip,'甘特图 ↗',()=>view.go('gantt'),'td-link');
+ }
  const grid=el(parent,'div','td-home-preset-grid');
  grid.dataset.preset=preset;
+ const apex=preset==='apex';
  const study=preset==='study'&&includePlans;
- const order=study?['plans','today','week','focus']:['today','week','focus'];
+ const order=apex?['today','inspiration',...(includePlans?['plans']:[]),'focus','week','recent']:study?['plans','today','week','focus']:['today','week','focus'];
  for(const id of order)add(grid,id);
+ if(!apex){
  const capture=el(parent,'div','td-home-capture td-home-notes');
  if(includePlans&&!study)add(capture,'plans');
  for(const id of ['recent','inspiration'])add(capture,id);
+ }
  const details=el(parent,'details','td-theme-home-more');
  details.open=!!view.state.homeDetailsOpen;
  details.addEventListener('toggle',()=>{view.state.homeDetailsOpen=details.open;});
  el(details,'summary','','统计、趋势与复盘');
  const secondary=el(details,'div','td-theme-home-secondary td-home-capture');
- for(const id of ['stats','custom','trend','reflection','assistant'])add(secondary,id);
+ for(const id of ['stats','custom','trend','reflection','assistant'])if(!apex||id!=='stats')add(secondary,id);
 }
 function renderCompletionTrend(parent,tasks,today){
  const days=D.completionTrend(tasks,today);
@@ -288,13 +296,14 @@ function calendar(view,parent){
 function timeline(view,parent){S.renderTimeline(view,parent,{el,button,select},filtered(view,[...view.plugin.store.tasks.values()]));}
 function workspace(view,parent){
  const p=view.plugin,s=view.state;
- const switcher=el(parent,'div','td-work-switcher');for(const[key,name]of [['today','列表'],['calendar','月历'],['quadrants','四象限'],['timeline','时间轴'],['plans','计划']])button(switcher,name,()=>view.go(key),'td-button'+(s.page===key?' is-active':''),pageIcons[key]);
+ const switcher=el(parent,'div','td-work-switcher');for(const[key,name]of [['today','列表'],['calendar','月历'],['quadrants','四象限'],['timeline','时间轴'],['gantt','甘特图'],['plans','计划']])button(switcher,name,()=>view.go(key),'td-button'+(s.page===key?' is-active':''),pageIcons[key]);
  if(s.page==='plans')return P.renderPlans(view,parent,{el,button,select,heading,panel});
  const h=el(parent,'div','td-work-heading');heading(h,'PLAN / DO / REFLECT',pageNames[s.page],s.page==='quadrants'?'今日处理仅显示安排在今天的任务。':'让安排与实际投入，清晰可见。',pageIcons[s.page]);button(h,'＋ 新建任务',()=>p.editTask(null,{date:['today','quadrants'].includes(s.page)?C.localDate():''}),'mod-cta');
  const toolbar=el(parent,'div','td-toolbar');
  select(toolbar,[['','全部清单'],...(p.store.settings.lists||[]).map(l=>[l.id,l.name])],s.list,v=>{s.list=v;view.render();});
  const search=el(toolbar,'input','td-input');search.placeholder='搜索任务…';search.value=s.query;search.setAttribute('aria-label','搜索任务');search.addEventListener('change',()=>{s.query=search.value;view.render();});
  const label=el(toolbar,'label','td-toggle'),check=el(label,'input','');check.type='checkbox';check.checked=s.showDone;el(label,'span','','显示已完成');check.addEventListener('change',()=>{s.showDone=check.checked;view.render();});
+ if(s.page==='gantt')return require('./gantt.cjs').render(view,parent,filtered(view,[...p.store.tasks.values()]),{el,button,select,heading,panel});
  if(s.page==='calendar')return calendar(view,parent);
  if(s.page==='timeline')return timeline(view,parent);
  const all=[...p.store.tasks.values()],tasks=filtered(view,all);
@@ -329,7 +338,7 @@ function render(view){
  const themeActive=G.themeIsActive(host.ownerDocument);
  host.classList.toggle('td-congrong',themeActive);
  const aside=el(root,'header','td-sidebar td-topbar');el(aside,'div','td-brand','○  从容');el(aside,'div','td-brand-sub','TODO WORKSPACE');
- const nav=el(aside,'nav','td-navigation');for(const [key,name]of [['home','首页'],['today','待办与日程'],['journal','灵感与复盘'],['literature','文献专区'],['courses','课程整理'],['assistant','Codex 助手']])button(nav,name,()=>view.go(key),'td-nav'+((key===view.state.page||key==='today'&&['calendar','timeline','quadrants','plans','inbox','lists','trash'].includes(view.state.page))?' is-active':''),pageIcons[key]);
+ const nav=el(aside,'nav','td-navigation');for(const [key,name]of [['home','首页'],['today','待办与日程'],['journal','灵感与复盘'],['literature','文献专区'],['courses','课程整理'],['assistant','Codex 助手']])button(nav,name,()=>view.go(key),'td-nav'+((key===view.state.page||key==='today'&&['calendar','timeline','gantt','quadrants','plans','inbox','lists','trash'].includes(view.state.page))?' is-active':''),pageIcons[key]);
  const switcher=el(aside,'div','td-scheme-switch');
  switcher.setAttribute('role','group');switcher.setAttribute('aria-label','白天与夜晚模式');
  for(const [scheme,label] of [['warm','白天'],['night','夜晚']]){

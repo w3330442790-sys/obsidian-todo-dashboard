@@ -310,6 +310,7 @@ class TodoPlugin extends Plugin{
   const token=this.store.token('settings','settings'),theme=D.normalizeTheme(this.store.settings.theme);
   new SimpleModal(this,'从容主题',(root,m)=>{
    const palette=formSelect(root,'日夜配色',Object.entries(D.PALETTES).map(([id,value])=>[id,value.label]),theme.color);
+   const style=formSelect(root,'卡片款式',[['soft','从容 · 柔和'],['composer','Composer · 编辑室'],['paper','纸笺 · 留白'],['glass','琉璃 · 渐变']],theme.style);
    const preview=V.el(root,'div','td-theme-modes');
    for(const [mode,label] of [['day','白天'],['night','夜晚']]){
     const card=V.el(preview,'section','td-theme-mode-card td-palette-sample');
@@ -318,7 +319,7 @@ class TodoPlugin extends Plugin{
     V.el(card,'span','td-palette-swatch');
     V.el(card,'small','td-muted','正文与强调色');
    }
-   const current=()=>D.normalizeTheme({color:palette.value});
+   const current=()=>D.normalizeTheme({color:palette.value,style:style.value});
    const render=()=>{
     const settings=current();
     D.applyTheme(root,settings);
@@ -326,6 +327,7 @@ class TodoPlugin extends Plugin{
     preview.children[1].dataset.sampleColor=settings.nightColor;
    };
    palette.addEventListener('change',render);
+   style.addEventListener('change',render);
    render();
    V.el(root,'p','td-muted','配色会随 Obsidian 的白天和夜晚模式切换。');
    const error=V.el(root,'p','td-error');

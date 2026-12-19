@@ -12,6 +12,10 @@ const copy=value=>JSON.parse(JSON.stringify(value));
 const PALETTES={
  classic:{label:'从容青',nightColor:'firefly'},
  ocean:{label:'海屿蓝',nightColor:'moon'},
+ cedar:{label:'松林绿',nightColor:'cedar-night'},
+ amber:{label:'琥珀金',nightColor:'amber-night'},
+ rose:{label:'山茶红',nightColor:'rose-night'},
+ slate:{label:'石墨灰',nightColor:'slate-night'},
  lavender:{label:'暮山紫',nightColor:'violet-night'}
 };
 const LEGACY_PALETTES={forest:'classic',mint:'classic',terracotta:'classic',honey:'ocean',strawberry:'lavender',grape:'lavender'};
@@ -19,10 +23,10 @@ function normalizeTheme(input){
  const raw=object(input);
  const color=Object.hasOwn(PALETTES,raw.color)?raw.color:
   Object.hasOwn(LEGACY_PALETTES,raw.color)?LEGACY_PALETTES[raw.color]:'classic';
- return {color,nightColor:PALETTES[color].nightColor,style:'soft'};
+ return {color,nightColor:PALETTES[color].nightColor,style:['composer','paper','glass'].includes(raw.style)?raw.style:'soft'};
 }
 
-const HOME_PRESETS={daily:'日常工作',study:'学习研究',custom:'自定义布局'};
+const HOME_PRESETS={daily:'日常工作',study:'学习研究',apex:'Apex · 全景看板',custom:'自定义布局'};
 function homePreset(settings,themed){
  if(Object.hasOwn(HOME_PRESETS,settings.homePreset))return settings.homePreset;
  return themed&&settings.congrongHome!==false?'daily':'custom';

@@ -34,8 +34,8 @@ test('completion trend uses actual completion date and includes today and the pr
  assert.deepEqual(trend.at(-1),{date:'2026-11-07',count:2});
  assert.equal(trend.reduce((sum,day)=>sum+day.count,0),3);
 });
-test('the theme menu exposes three paired palettes',()=>{
- assert.deepEqual(Object.keys(D.PALETTES),['classic','ocean','lavender']);
+test('the theme menu exposes seven paired palettes',()=>{
+ assert.deepEqual(Object.keys(D.PALETTES),['classic','ocean','cedar','amber','rose','slate','lavender']);
  for(const [color,{nightColor}] of Object.entries(D.PALETTES)){
   assert.deepEqual(D.normalizeTheme({color}),{color,nightColor,style:'soft'});
  }
