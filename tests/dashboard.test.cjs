@@ -35,7 +35,7 @@ test('completion trend uses actual completion date and includes today and the pr
  assert.equal(trend.reduce((sum,day)=>sum+day.count,0),3);
 });
 test('the theme menu exposes seven paired palettes',()=>{
- assert.deepEqual(Object.keys(D.PALETTES),['classic','ocean','cedar','amber','rose','slate','lavender']);
+ assert.deepEqual(Object.keys(D.PALETTES),['classic','ocean','cedar','mist','rose','slate','lavender']);
  for(const [color,{nightColor}] of Object.entries(D.PALETTES)){
   assert.deepEqual(D.normalizeTheme({color}),{color,nightColor,style:'soft'});
  }
@@ -60,4 +60,20 @@ test('theme illustration matches a palette or rotates within the current mode',(
  assert.notEqual(D.themeIllustration(art,'2026-11-07','day','classic'),D.themeIllustration(art,'2026-11-08','day','classic'));
  assert.equal(D.themeIllustration(art,'2026-11-07','night','firefly').file,'n1.webp');
  assert.equal(D.themeIllustration(art.slice(0,2),'2026-11-07','night','moon'),undefined);
+});
+
+test('gold migrates to mist and gradient and motion can be independently cleared',()=>{
+ const target={dataset:{}};
+ D.applyTheme(target,{color:'amber',motion:'slow'});
+ assert.equal(target.dataset.tdColor,'mist');
+ assert.equal(target.dataset.tdGradient,'aurora');
+ assert.equal(target.dataset.tdMotion,'slow');
+ for(const gradient of ['aurora','tide','bloom']){
+  D.applyTheme(target,{color:'mist',gradient,motion:'off'});
+  assert.equal(target.dataset.tdGradient,gradient);
+  assert.equal(target.dataset.tdMotion,undefined);
+ }
+ D.applyTheme(target,{gradient:'unknown',motion:'unknown'});
+ assert.equal(target.dataset.tdGradient,undefined);
+ assert.equal(target.dataset.tdMotion,undefined);
 });

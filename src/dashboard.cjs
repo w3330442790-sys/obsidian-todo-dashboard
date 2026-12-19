@@ -13,17 +13,21 @@ const PALETTES={
  classic:{label:'从容青',nightColor:'firefly'},
  ocean:{label:'海屿蓝',nightColor:'moon'},
  cedar:{label:'松林绿',nightColor:'cedar-night'},
- amber:{label:'琥珀金',nightColor:'amber-night'},
+ mist:{label:'雾霭蓝',nightColor:'mist-night'},
  rose:{label:'山茶红',nightColor:'rose-night'},
  slate:{label:'石墨灰',nightColor:'slate-night'},
  lavender:{label:'暮山紫',nightColor:'violet-night'}
 };
-const LEGACY_PALETTES={forest:'classic',mint:'classic',terracotta:'classic',honey:'ocean',strawberry:'lavender',grape:'lavender'};
+const GRADIENTS={none:'纯色',aurora:'极光 · 薄荷与蓝紫',tide:'潮汐 · 海蓝与青绿',bloom:'花雾 · 丁香与蔷薇'};
+const MOTIONS={off:'静止',slow:'缓慢流动',flow:'轻快流动'};
+const LEGACY_PALETTES={amber:'mist',forest:'classic',mint:'classic',terracotta:'classic',honey:'ocean',strawberry:'lavender',grape:'lavender'};
 function normalizeTheme(input){
  const raw=object(input);
  const color=Object.hasOwn(PALETTES,raw.color)?raw.color:
   Object.hasOwn(LEGACY_PALETTES,raw.color)?LEGACY_PALETTES[raw.color]:'classic';
- return {color,nightColor:PALETTES[color].nightColor,style:['composer','paper','glass'].includes(raw.style)?raw.style:'soft'};
+ const gradient=Object.hasOwn(GRADIENTS,raw.gradient)?raw.gradient:raw.color==='amber'?'aurora':'none';
+ const motion=Object.hasOwn(MOTIONS,raw.motion)?raw.motion:'off';
+ return {...(gradient==='none'?{}:{gradient}),...(motion==='off'?{}:{motion}),color,nightColor:PALETTES[color].nightColor,style:['composer','paper','glass'].includes(raw.style)?raw.style:'soft'};
 }
 
 const HOME_PRESETS={daily:'日常工作',study:'学习研究',apex:'Apex · 全景看板',custom:'自定义布局'};
@@ -50,11 +54,13 @@ function themeMode(element){
  return element.ownerDocument?.body?.classList.contains('theme-dark')?'night':'day';
 }
 function applyTheme(element,input){
- const {color,nightColor,style}=normalizeTheme(input);
+ const {color,nightColor,style,gradient,motion}=normalizeTheme(input);
  const mode=themeMode(element);
  element.dataset.tdMode=mode;
  element.dataset.tdColor=mode==='night'?nightColor:color;
  element.dataset.tdStyle=style;
+ if(gradient)element.dataset.tdGradient=gradient;else delete element.dataset.tdGradient;
+ if(motion)element.dataset.tdMotion=motion;else delete element.dataset.tdMotion;
 }
 function showPlanning(settings){return settings.planningWidgets!==false;}
 function completionTrend(tasks,today){
@@ -110,4 +116,4 @@ function placeWidgets(view,parent,blocks,ui){
  }
  return grid;
 }
-module.exports={WIDGETS,NAMES,normalizeLayout,moveWidget,moveWidgetAfter,dailyImage,themeIllustration,clamp,placeWidgets,dropTarget,resizeSize,compactLayout,applyCompactSettings,migrateCompactSettings,restoreCompactSettings,PALETTES,HOME_PRESETS,homePreset,homeShortcuts,normalizeTheme,themeMode,applyTheme,showPlanning,completionTrend};
+module.exports={WIDGETS,NAMES,normalizeLayout,moveWidget,moveWidgetAfter,dailyImage,themeIllustration,clamp,placeWidgets,dropTarget,resizeSize,compactLayout,applyCompactSettings,migrateCompactSettings,restoreCompactSettings,GRADIENTS,MOTIONS,PALETTES,HOME_PRESETS,homePreset,homeShortcuts,normalizeTheme,themeMode,applyTheme,showPlanning,completionTrend};

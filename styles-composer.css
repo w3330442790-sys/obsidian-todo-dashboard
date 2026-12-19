@@ -4,12 +4,12 @@ body:not(.theme-dark)[data-td-day-color="cedar"],
 body.theme-dark[data-td-night-color="cedar-night"],
 :is(.td-host,.td-modal)[data-td-color="cedar-night"] { --td-accent-dark:#ace099; --td-palette-pop:#ace099; }
 .td-modal .td-palette-sample[data-sample-color="cedar-night"] { --sample-accent:#ace099; }
-body:not(.theme-dark)[data-td-day-color="amber"],
-:is(.td-host,.td-modal)[data-td-color="amber"] { --td-preset-accent:#91500b; --td-palette-pop:#91500b; }
-.td-modal .td-palette-sample[data-sample-color="amber"] { --sample-accent:#91500b; }
-body.theme-dark[data-td-night-color="amber-night"],
-:is(.td-host,.td-modal)[data-td-color="amber-night"] { --td-accent-dark:#ffcb78; --td-palette-pop:#ffcb78; }
-.td-modal .td-palette-sample[data-sample-color="amber-night"] { --sample-accent:#ffcb78; }
+body:not(.theme-dark)[data-td-day-color="mist"],
+:is(.td-host,.td-modal)[data-td-color="mist"] { --td-preset-accent:#465ca3; --td-palette-pop:#465ca3; }
+.td-modal .td-palette-sample[data-sample-color="mist"] { --sample-accent:#465ca3; }
+body.theme-dark[data-td-night-color="mist-night"],
+:is(.td-host,.td-modal)[data-td-color="mist-night"] { --td-accent-dark:#b2c6ff; --td-palette-pop:#b2c6ff; }
+.td-modal .td-palette-sample[data-sample-color="mist-night"] { --sample-accent:#b2c6ff; }
 body:not(.theme-dark)[data-td-day-color="rose"],
 :is(.td-host,.td-modal)[data-td-color="rose"] { --td-preset-accent:#ac365b; --td-palette-pop:#ac365b; }
 .td-modal .td-palette-sample[data-sample-color="rose"] { --sample-accent:#ac365b; }
@@ -110,3 +110,51 @@ body :is(.td-host,.td-modal)[data-td-style=glass] :is(.td-main .td-widget .td-pa
 .td-g-bar b { display:block; position:relative; text-align:left; padding:0 9px; font-size:12px; color:var(--text-normal); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .td-g-backlog { padding:12px; }
 .td-g-backlog button { display:block; }
+
+.td-host[data-td-mode=night] { --congrong-overdue:#ffa4ad; }
+
+/* The accent remains responsible for text contrast. Light washes stay behind content. */
+:is(.td-host,.td-modal)[data-td-gradient=aurora] {
+ --td-wash-a:#28ceac; --td-wash-b:#578aff; --td-wash-c:#ad74ff;
+}
+:is(.td-host,.td-modal)[data-td-gradient=tide] {
+ --td-wash-a:#3378ee; --td-wash-b:#19bbde; --td-wash-c:#2ed2a4;
+}
+:is(.td-host,.td-modal)[data-td-gradient=bloom] {
+ --td-wash-a:#9a79ff; --td-wash-b:#e18ce5; --td-wash-c:#ff7499;
+}
+:is(.td-host,.td-modal)[data-td-motion=slow] { --td-drift-time:24s; }
+:is(.td-host,.td-modal)[data-td-motion=flow] { --td-drift-time:10s; }
+body :is(.td-host,.td-modal)[data-td-style][data-td-color]:is([data-td-gradient],[data-td-motion]) :is(
+ .td-topbar,.td-palette-sample,.td-focus,.td-gantt,.td-main .td-widget .td-panel,.td-stat
+) {
+ --wash-base:var(--sample-accent,var(--td-accent));
+ --wash-a:var(--td-wash-a,var(--wash-base));
+ --wash-b:var(--td-wash-b,var(--wash-base));
+ --wash-c:var(--td-wash-c,var(--wash-base));
+ --wash-strength:15%;
+ background-image:
+  radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--wash-a) var(--wash-strength),transparent),transparent 67%),
+  radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--wash-c) var(--wash-strength),transparent),transparent 68%),
+  linear-gradient(118deg,transparent 12%,color-mix(in srgb,var(--wash-b) 7%,transparent),transparent 88%);
+}
+body :is(.td-host,.td-modal)[data-td-style][data-td-color]:is([data-td-gradient],[data-td-motion]) :is(.td-topbar,.td-palette-sample,.td-focus,.td-stat) {
+ --wash-strength:24%;
+}
+.td-host[data-td-gradient] .td-shell {
+ background-image:linear-gradient(122deg,color-mix(in srgb,var(--td-wash-a) 9%,transparent),transparent 45%,color-mix(in srgb,var(--td-wash-c) 11%,transparent));
+}
+body .td-host[data-td-gradient] :is(.td-plan-fill,.td-g-track .td-g-bar[data-kind=task] span) {
+ background-image:linear-gradient(105deg,var(--td-wash-a),var(--td-wash-b),var(--td-wash-c));
+}
+@keyframes td-light-drift {
+ from {background-position:0% 50%,100% 50%,0% 50%;}
+ to {background-position:100% 50%,0% 50%,100% 50%;}
+}
+@media (prefers-reduced-motion:no-preference) {
+ body :is(.td-host,.td-modal)[data-td-motion] :is(.td-topbar,.td-palette-sample,.td-focus,.td-gantt) {
+  background-size:170% 125%,175% 135%,190% 100%;
+  animation:td-light-drift var(--td-drift-time) ease-in-out infinite alternate;
+ }
+ body .td-host[data-td-motion] :is(.td-focus,.td-gantt) { animation-delay:-5s; }
+}
