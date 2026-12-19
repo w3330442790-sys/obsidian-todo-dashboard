@@ -268,7 +268,9 @@ async function main() {
       await page.locator('.td-host[data-td-gradient='+gradient+']').waitFor();
       const bar=page.locator('.td-topbar');
       assert.equal(await animation(bar),'td-light-drift');
-      assert.match(await page.locator('[data-widget=today] .td-panel').first().evaluate(e=>getComputedStyle(e).backgroundImage),/radial-gradient/);
+      assert.match(await bar.evaluate(e=>getComputedStyle(e).backgroundImage),/radial-gradient/);
+      assert.equal(await page.locator('[data-widget=today] .td-panel').first().evaluate(e=>getComputedStyle(e).backgroundImage),'none');
+      assert.equal(await page.locator('.td-nav svg').count(),6);
       await page.screenshot({path:path.join(out,gradient+'-day.png')});
       await page.getByRole('button',{name:'夜晚',exact:true}).click();
       await page.locator('.td-host[data-td-color=mist-night]').waitFor();

@@ -9,7 +9,31 @@ const illustrations=scenery.filter(entry=>entry.mode&&entry.src);
 const themeArtwork=(mode,color,date=C.localDate())=>D.themeIllustration(illustrations,date,mode,color);
 const scenerySource=(gallery,hasPhotos)=>gallery.source||((gallery.folder||hasPhotos)?'photos':'illustrations');
 function el(parent,tag,cls,text){const e=parent.ownerDocument.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;parent.appendChild(e);return e;}
+const strokes={
+ '首页':'M3 10l9-7 9 7v10H3z M10 20v-7h4v7',
+ '待办与日程':'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M9 15l2 2 4-4',
+ '灵感与复盘':'M9 17h6c0-5 4-4 4-9a7 7 0 0 0-14 0c0 5 4 4 4 9z M10 21h4',
+ '文献专区':'M4 4h4v16H4z M12 4v16 M16 5l4 15',
+ '课程整理':'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v8',
+ 'Codex 助手':'M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18',
+ '主题':'M12 2q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10z',
+ '今日待办':'M3 6l2 2 4-5 M12 6h9 M3 16l2 2 4-5 M12 16h9',
+ '我的计划':'M21 12a9 9 0 1 1-9-9 M17 12a5 5 0 1 1-5-5 M12 12l9-9 M17 3v4h4',
+ '灵感速记':'M4 15L16 3l5 5L9 20l-6 1z M13 6l5 5',
+ '专注计时':'M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M10 2h4 M12 9v4l3 2',
+ '本周安排':'M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 15h2 M14 15h2',
+ '最近笔记':'M5 3h10l4 4v14H5z M14 3v6h5 M9 13h6 M9 17h4'
+};
 function withIcon(label,icon){
+ const path=strokes[label.textContent];
+ if(icon&&path&&label.closest?.('.td-studio')){
+  const ns='http://www.w3.org/2000/svg';
+  const svg=label.ownerDocument.createElementNS(ns,'svg');
+  for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:17,height:17,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linejoin':'round','stroke-linecap':'round','aria-hidden':true,class:'td-line-icon'}))svg.setAttribute(key,value);
+  const line=label.ownerDocument.createElementNS(ns,'path');
+  line.setAttribute('d',path);svg.appendChild(line);label.prepend(svg);
+  return label;
+ }
  if(icon){const mark=el(label,'span','td-label-icon',icon);mark.setAttribute('aria-hidden','true');label.prepend(mark);}
  return label;
 }
@@ -214,7 +238,7 @@ function home(view,parent){
    }
    image.addEventListener('error',()=>{image.hidden=true;banner.classList.add('is-missing');});
   }
-  const caption=el(banner,'div','td-scenery-caption');el(caption,'span','td-scenery-date',new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'long'}).format(new Date()));el(caption,'strong','',themeHome?'从容 · Todo 工作台':photo?.label||(chosen?'今天，也留一点时间看风景。':'把喜欢的风景，留在这里。'));
+  const caption=el(banner,'div','td-scenery-caption');el(caption,'span','td-scenery-date',new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'long'}).format(new Date()));el(caption,'strong','',themeHome?(view.contentEl.classList.contains('td-studio')?'今日概览':'从容 · Todo 工作台'):photo?.label||(chosen?'今天，也留一点时间看风景。':'把喜欢的风景，留在这里。'));
   if(themeHome){
    const completed=tasks.filter(task=>task.status==='done').length;
    el(caption,'span','td-scenery-status',tasks.length?'今日已完成 '+completed+' / '+tasks.length+' 项':'今日暂无待办');
@@ -334,10 +358,12 @@ function workspace(view,parent){
  }
 }
 function render(view){
- const p=view.plugin,host=view.contentEl;host.replaceChildren();host.classList.add('td-host');D.applyTheme(host,p.store.settings.theme);const root=el(host,'div','td-shell');
+ const p=view.plugin,host=view.contentEl;host.replaceChildren();host.classList.add('td-host');D.applyTheme(host,p.store.settings.theme);
+ host.classList.toggle('td-studio',host.dataset.tdStyle==='composer'||!!host.dataset.tdGradient);
+ const root=el(host,'div','td-shell');
  const themeActive=G.themeIsActive(host.ownerDocument);
  host.classList.toggle('td-congrong',themeActive);
- const aside=el(root,'header','td-sidebar td-topbar');el(aside,'div','td-brand','○  从容');el(aside,'div','td-brand-sub','TODO WORKSPACE');
+ const aside=el(root,'header','td-sidebar td-topbar');el(aside,'div','td-brand',host.classList.contains('td-studio')?'从容':'○  从容');el(aside,'div','td-brand-sub','TODO WORKSPACE');
  const nav=el(aside,'nav','td-navigation');for(const [key,name]of [['home','首页'],['today','待办与日程'],['journal','灵感与复盘'],['literature','文献专区'],['courses','课程整理'],['assistant','Codex 助手']])button(nav,name,()=>view.go(key),'td-nav'+((key===view.state.page||key==='today'&&['calendar','timeline','gantt','quadrants','plans','inbox','lists','trash'].includes(view.state.page))?' is-active':''),pageIcons[key]);
  const switcher=el(aside,'div','td-scheme-switch');
  switcher.setAttribute('role','group');switcher.setAttribute('aria-label','白天与夜晚模式');
